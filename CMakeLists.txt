@@ -91,6 +91,10 @@ elseif(EXISTS "${CMAKE_SOURCE_DIR}/3rdparty/vgmstream/CMakeLists.txt")
         endif()
     endif()
 
+    if(BUILD_PLUGIN_BUNDLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        include(BuildStaticCodecs)
+    endif()
+
     add_subdirectory(${CMAKE_SOURCE_DIR}/3rdparty/vgmstream vgmstream EXCLUDE_FROM_ALL)
 
     # Some dependency targets are directory-scoped upstream, but setup_target() is called from this directory.
@@ -146,6 +150,25 @@ create_fooyin_plugin(
 if(VGMSTREAM_BUNDLED)
     # vgmstream's static library leaves optional codec linkage to its final consumer
     setup_target(vgmstream TRUE)
+    if(BUILD_PLUGIN_BUNDLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_dependencies(
+            libvgmstream
+            codec_mpg123
+            codec_vorbis
+            codec_speex
+            codec_ffmpeg
+        )
+        target_include_directories(libvgmstream BEFORE PRIVATE "${codec_include}")
+        target_link_options(
+            vgmstream
+            PRIVATE
+            "LINKER:--as-needed"
+            "LINKER:--exclude-libs,ALL"
+            "LINKER:--gc-sections"
+            "LINKER:-z,defs"
+            "$<$<CONFIG:Release>:LINKER:--strip-all>"
+        )
+    endif()
     if(TARGET vgmstream_ffmpeg_imports)
         add_dependencies(vgmstream vgmstream_ffmpeg_imports)
     endif()

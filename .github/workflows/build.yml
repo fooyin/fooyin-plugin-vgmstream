@@ -30,22 +30,16 @@ jobs:
             cmake \
             ninja-build \
             pkg-config \
+            nasm \
             ca-certificates \
             xz-utils \
             qt6-base-dev \
             libqt6svg6 \
             libqt6sql6-sqlite \
-            libavcodec-dev \
             libavfilter9 \
-            libavformat-dev \
-            libavutil-dev \
-            libswresample-dev \
             libicu74 \
             libtag1v5 \
             libarchive13t64 \
-            libmpg123-dev \
-            libvorbis-dev \
-            libspeex-dev \
             zlib1g-dev \
             libqcoro6core0t64 \
             libqcoro6network0t64
@@ -85,6 +79,13 @@ jobs:
 
       - name: Build plugin
         run: cmake --build build
+
+      - name: Check for dynamically linked codecs
+        run: |
+          readelf -d build/fyplugin_vgmstream.so > build/dynamic.txt
+          if grep -E 'NEEDED.*lib(avcodec|avformat|avutil|swresample|ogg|opus|vorbis(file)?|mpg123|speex|celt[^.]*)[.]so' build/dynamic.txt; then
+            exit 1
+          fi
 
       - name: Package plugin bundle
         run: cmake --build build --target package_plugin
